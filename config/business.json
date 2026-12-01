@@ -1,0 +1,14 @@
+{
+  "business_name": "Northstar Digital",
+  "description": "A digital marketing agency for small and mid-sized businesses.",
+  "services": [
+    {"name": "Social media management", "starting_price": "USD 400 / month"},
+    {"name": "Google & Meta ads", "starting_price": "USD 300 / month + ad spend"},
+    {"name": "Website design", "starting_price": "USD 900 one-time"},
+    {"name": "SEO", "starting_price": "USD 350 / month"}
+  ],
+  "booking_link": "https://cal.example.com/northstar/intro-call",
+  "working_hours": "Sunday to Thursday, 9:00-18:00",
+  "handoff_message": "Thanks! I've passed this to our team and someone will message you shortly.",
+  "languages": ["en", "hi"]
+}
