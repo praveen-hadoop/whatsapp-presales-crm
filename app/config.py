@@ -32,6 +32,12 @@ class Settings:
     llm_model: str = field(default_factory=lambda: os.getenv("LLM_MODEL", "gpt-4o-mini"))
     # Behaviour
     history_messages: int = field(default_factory=lambda: int(os.getenv("HISTORY_MESSAGES", "12")))
+    # Serverless hosts (Vercel sets VERCEL=1) may freeze the function once the response is sent,
+    # so there the reply is generated before acknowledging the webhook.
+    process_inline: bool = field(default_factory=lambda: os.getenv(
+        "PROCESS_INLINE", "1" if os.getenv("VERCEL") else "0").lower() in ("1", "true", "yes"))
+    # The browser simulator uses the rule-based responder unless this is set (keeps the public demo free).
+    demo_use_llm: bool = field(default_factory=lambda: os.getenv("DEMO_USE_LLM", "").lower() in ("1", "true", "yes"))
     business_config: Path = field(default_factory=lambda: Path(os.getenv("BUSINESS_CONFIG", str(ROOT / "config" / "business.json"))))
 
 

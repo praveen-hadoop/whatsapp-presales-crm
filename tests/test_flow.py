@@ -166,3 +166,39 @@ def test_webhook_endpoints():
                     headers={"X-Hub-Signature-256": sig, "Content-Type": "application/json"})
     assert r.status_code == 200 and r.json() == {"received": 1}
     assert sender.sent and sender.sent[0][1] == "Hello Sara!"   # background task ran
+
+
+def test_simulator_conversation_reaches_hot_then_handoff():
+    from app.config import Settings
+
+    c = TestClient(create_app(Settings(llm_api_key="", demo_use_llm=False)))
+    assert c.get("/").status_code == 200
+    assert c.get("/api/demo/config").json()["responder"] == "rules"
+
+    state = {"history": [], "fields": {}, "stage": None}
+    def turn(text):
+        state["history"].append({"role": "user", "content": text})
+        a = c.post("/api/demo/chat", json=state).json()
+        state["history"].append({"role": "assistant", "content": a["reply"]})
+        state["fields"], state["stage"] = a["fields"], a["stage"]
+        return a
+
+    a = turn("Hi, how much do Google ads cost?")
+    assert a["fields"]["service_interest"] == "Google & Meta ads" and "300" in a["reply"]
+    turn("I'm Sara, my business is called Bloom Bakery")
+    turn("Budget around $600 per month")
+    a = turn("Can we start next week? Please book a call")
+    assert a["stage"] == "hot" and "cal.example.com" in a["reply"]
+    assert a["fields"]["name"] == "Sara" and a["fields"]["business_name"] == "Bloom Bakery"
+    a = turn("Can I talk to a real person?")
+    assert a["handoff"] and a["stage"] == "handoff"
+
+
+def test_webhook_processes_inline_when_configured():
+    settings = Settings(wa_verify_token="tok", wa_app_secret="secret", process_inline=True)
+    svc, repo, sender, _ = make_service([llm_json("Hello Sara!")])
+    client = TestClient(create_app(settings, svc))
+    body = json.dumps(SAMPLE).encode()
+    sig = "sha256=" + hmac.new(b"secret", body, hashlib.sha256).hexdigest()
+    r = client.post("/webhook", content=body, headers={"X-Hub-Signature-256": sig, "Content-Type": "application/json"})
+    assert r.status_code == 200 and sender.sent[0][1] == "Hello Sara!"   # replied before the 200

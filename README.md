@@ -31,7 +31,7 @@ sequenceDiagram
 |---|---|
 | **Fake or replayed webhooks** | Every POST is checked against Meta's `X-Hub-Signature-256` HMAC; unsigned requests get 401. |
 | **WhatsApp retries the same webhook** | Messages are de-duplicated on the WhatsApp message id (unique column + check), so a lead never gets two replies. |
-| **Meta's timeout** | The webhook acknowledges with 200 immediately and replies in a background task. |
+| **Meta's timeout** | On a long-running server the webhook acknowledges with 200 immediately and replies in a background task; on serverless it replies first (a few seconds, well inside Meta's limit) so the work isn't frozen mid-flight. |
 | **The model says something wrong** | The model only writes the reply and extracts facts as JSON. Unparseable output falls back to a polite human-handoff message, never raw model text. Prices come only from `business.json`. |
 | **Trustworthy scoring** | Lead score is plain rules in `app/scoring.py` (service + budget + timeline + urgency + intent), not an LLM opinion, so sales can audit and tune it. |
 | **Humans stay in control** | Requests for a person, complaints, custom quotes or out-of-scope asks set `needs_human`; the bot then stops auto-replying for that lead. |
@@ -45,11 +45,11 @@ sequenceDiagram
 git clone https://github.com/praveen-hadoop/whatsapp-presales-crm.git
 cd whatsapp-presales-crm
 python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-pytest -q                      # 11 tests, no keys needed
+pip install -r requirements-dev.txt
+pytest -q                      # 13 tests, no keys needed
 
 cp .env.example .env           # fill in WhatsApp, Supabase and LLM settings
-uvicorn app.main:app --port 8000
+uvicorn app.main:app --port 8000   # open http://localhost:8000 for the simulator
 ```
 
 1. **Database:** create a Supabase project and run `supabase/migrations/001_init.sql` (SQL editor or `supabase db push`). It creates `leads`, `messages`, `lead_events`, row-level security and a `lead_pipeline` view for a dashboard.
@@ -58,16 +58,26 @@ uvicorn app.main:app --port 8000
 
 Leave `SUPABASE_URL` empty to run with the in-memory store while you test the conversation.
 
+### Browser simulator
+
+`/` serves a WhatsApp-style simulator: you play the customer and watch the lead card (fields, score, stage) and the `lead_events` log update on every turn. It uses the same agent JSON contract, scoring and stage rules as the webhook, but never sends WhatsApp messages or writes to the database. By default its replies come from a small rule-based responder (`app/demo.py`), so a public demo costs nothing; set `DEMO_USE_LLM=true` to use the configured model instead.
+
+### Deploying on Vercel
+
+`app/main.py` exposes `app`, so Vercel deploys it as a Python function with no extra config. Add the variables from `.env.example` in the project settings, then use `https://<project>.vercel.app/webhook` as the Meta webhook URL. On Vercel (`VERCEL=1`) the reply is generated before the webhook is acknowledged (`PROCESS_INLINE`), because a serverless function can be frozen once its response is sent; on a long-running server the reply runs as a background task after the 200.
+
 ## Project layout
 
 ```
 app/
-  main.py        FastAPI: GET /webhook (verification), POST /webhook (signed), /health
+  main.py        FastAPI: GET /webhook (verification), POST /webhook (signed), /health, simulator API
+  demo.py        rule-based responder + one simulated turn for the browser demo
   service.py     conversation flow: dedupe → lead → history → agent → score → reply → log
   agent.py       prompt + JSON contract; OpenAI-compatible client; safe fallback
   scoring.py     deterministic lead scoring and stage rules
   whatsapp.py    signature check, webhook parsing, send API
   repo.py        Supabase and in-memory repositories
+web/index.html   browser simulator
 config/business.json
 supabase/migrations/001_init.sql
 tests/test_flow.py

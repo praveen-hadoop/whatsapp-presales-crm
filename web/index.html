@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WhatsApp Pre-Sales CRM · Simulator</title>
+<meta name="description" content="Inbound WhatsApp leads answered in seconds, qualified one question at a time, scored by auditable rules and handed to a human when it matters.">
+<style>
+:root{
+  --bg:#f3f4f1;--panel:#fff;--ink:#111b21;--muted:#667781;--line:#e2e5e1;
+  --brand:#0b8a6c;--brand-ink:#fff;--chat:#efeae2;--in:#fff;--out:#d9fdd3;
+  --hot:#c2410c;--handoff:#b42318;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0b141a;--panel:#111b21;--ink:#e9edef;--muted:#8696a0;--line:#233138;
+  --brand:#21c095;--brand-ink:#04241b;--chat:#0b141a;--in:#202c33;--out:#005c4b;--hot:#fb923c;--handoff:#ff7b72;}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:26px 16px 56px}
+h1{font-size:26px;margin:0 0 4px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 20px;max-width:780px}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:880px){.grid{grid-template-columns:1fr}}
+.phone{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;height:620px}
+.bar{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--brand);color:var(--brand-ink)}
+.avatar{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.25);display:grid;place-items:center;font-weight:700}
+.bar b{display:block;font-size:15px}.bar small{opacity:.85}
+.chat{flex:1;overflow:auto;background:var(--chat);padding:16px 12px;display:flex;flex-direction:column;gap:6px}
+.b{max-width:80%;padding:7px 10px 6px;border-radius:9px;box-shadow:0 1px .5px rgba(0,0,0,.13);white-space:pre-wrap;word-wrap:break-word}
+.b.in{align-self:flex-end;background:var(--out)}
+.b.out{align-self:flex-start;background:var(--in)}
+.b .t{display:block;text-align:right;font-size:11px;color:var(--muted);margin-top:2px}
+.b.sys{align-self:center;background:#fff6d6;color:#7a5b00;font-size:13px;box-shadow:none}
+@media (prefers-color-scheme:dark){.b.sys{background:#3a3214;color:#f1d27a}}
+.typing{align-self:flex-start;color:var(--muted);font-size:13px;padding:4px 8px}
+form{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);background:var(--panel)}
+input{flex:1;min-width:0;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:10px 14px}
+input:focus{outline:2px solid var(--brand);outline-offset:-1px}
+button{font:600 14px/1 system-ui,sans-serif;border:0;border-radius:20px;padding:10px 16px;background:var(--brand);color:var(--brand-ink);cursor:pointer}
+button.ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}
+.chip{font:inherit;font-size:13px;font-weight:400;background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:6px 10px;border-radius:999px;cursor:pointer}
+.chip:hover{border-color:var(--brand);color:var(--brand)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:18px}
+.card h2{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:0 0 12px}
+.stagebar{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:6px}
+.stagebar div{height:6px;border-radius:3px;background:var(--line)}
+.stagebar div.on{background:var(--brand)}
+.stagebar.hot div.on{background:var(--hot)}
+.stagebar.handoff div{background:var(--handoff)}
+.stagenames{display:grid;grid-template-columns:repeat(4,1fr);font-size:12px;color:var(--muted)}
+.score{display:flex;align-items:baseline;gap:8px;margin:14px 0 4px}
+.score b{font:700 34px/1 var(--mono)}
+.pill{font:600 12px/1 var(--mono);padding:5px 8px;border-radius:999px;background:var(--line)}
+.pill.hot{background:var(--hot);color:#fff}.pill.handoff{background:var(--handoff);color:#fff}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:14px}
+dt{color:var(--muted)}dd{margin:0;font-weight:500}
+dd.empty{color:var(--muted);font-weight:400}
+.log{font:12px/1.5 var(--mono);max-height:190px;overflow:auto;margin:0;padding:0;list-style:none}
+.log li{padding:5px 0;border-bottom:1px dashed var(--line)}
+.log li span{color:var(--brand);font-weight:600}
+.small{font-size:13px;color:var(--muted)}
+.rules{font-size:13px;margin:0;padding-left:18px;color:var(--muted)}
+.rules b{color:var(--ink);font-weight:600}
+footer{margin-top:8px;color:var(--muted);font-size:13px}
+footer a{color:var(--brand)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>WhatsApp Pre-Sales CRM</h1>
+  <p class="sub">Play the customer. The assistant answers, learns what you need one question at a time, scores the lead with plain rules and hands tricky chats to a human. In production the same flow runs from Meta's signed webhook and stores every message and change in Supabase.</p>
+
+  <div class="grid">
+    <section>
+      <div class="phone">
+        <div class="bar"><div class="avatar" id="initial">N</div><div><b id="bizName">Northstar Digital</b><small id="status">online</small></div></div>
+        <div class="chat" id="chat"></div>
+        <form id="f">
+          <input id="msg" maxlength="500" placeholder="Type a message as the customer" autocomplete="off">
+          <button>Send</button>
+        </form>
+      </div>
+      <div class="chips" id="suggest"></div>
+      <div class="chips"><button class="chip" id="reset" type="button">↺ New conversation</button></div>
+    </section>
+
+    <aside>
+      <div class="card">
+        <h2>Lead</h2>
+        <div class="stagebar" id="stagebar"><div></div><div></div><div></div><div></div></div>
+        <div class="stagenames"><span>new</span><span>engaged</span><span>qualified</span><span>hot</span></div>
+        <div class="score"><b id="score">0</b><span class="small">/ 100</span><span class="pill" id="stage">new</span></div>
+        <dl id="fields"></dl>
+      </div>
+      <div class="card">
+        <h2>Event log (lead_events)</h2>
+        <ul class="log" id="log"><li class="small">Events appear as the conversation moves.</li></ul>
+      </div>
+      <div class="card">
+        <h2>Scoring rules (app/scoring.py)</h2>
+        <ul class="rules">
+          <li><b>+25</b> service · <b>+25</b> budget · <b>+20</b> timeline · <b>+10</b> business · <b>+10</b> name</li>
+          <li><b>+10</b> urgent timeline · <b>+10</b> pricing / booking / ready-to-buy intent · <b>+5</b> 4+ messages</li>
+          <li>≥50 qualified · ≥75 hot · human request, complaint or custom terms → handoff, bot stops replying</li>
+        </ul>
+        <p class="small" id="responder" style="margin:10px 0 0"></p>
+      </div>
+    </aside>
+  </div>
+  <footer>Demo business is fictional. Nothing typed here is stored or sent to WhatsApp. · Source: <a href="https://github.com/praveen-hadoop/whatsapp-presales-crm">GitHub</a></footer>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LABELS = {name:"Name", business_name:"Business", service_interest:"Service", budget:"Budget", timeline:"Timeline", city:"City"};
+const SUGGEST = [
+  "Hi, how much do Google ads cost?",
+  "I'm Sara, my business is called Bloom Bakery",
+  "We need ads, budget around $600 per month",
+  "Can we start next week? Please book a call",
+  "Actually can I talk to a real person?",
+];
+let state;
+
+function reset() {
+  state = {history: [], fields: {}, stage: null, score: 0, handoff: false};
+  $("chat").innerHTML = "";
+  $("log").innerHTML = '<li class="small">Events appear as the conversation moves.</li>';
+  render();
+}
+
+const now = () => new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"});
+function bubble(kind, text) {
+  const d = document.createElement("div");
+  d.className = "b " + kind;
+  d.innerHTML = esc(text).replace(/(https?:\/\/\S+)/g, '<u>$1</u>') + (kind === "sys" ? "" : `<span class="t">${now()}</span>`);
+  $("chat").appendChild(d);
+  $("chat").scrollTop = $("chat").scrollHeight;
+}
+
+function render() {
+  const order = ["new","engaged","qualified","hot"];
+  const stage = state.stage || "new";
+  const idx = order.indexOf(stage);
+  const bar = $("stagebar");
+  bar.className = "stagebar " + (stage === "hot" ? "hot" : stage === "handoff" ? "handoff" : "");
+  [...bar.children].forEach((d, i) => d.className = (stage === "handoff" || i <= idx) ? "on" : "");
+  $("score").textContent = state.score;
+  $("stage").textContent = stage;
+  $("stage").className = "pill " + (stage === "hot" ? "hot" : stage === "handoff" ? "handoff" : "");
+  $("fields").innerHTML = Object.entries(LABELS).map(([k, l]) => {
+    const v = state.fields[k];
+    return `<dt>${l}</dt><dd class="${v ? "" : "empty"}">${v ? esc(v) : "—"}</dd>`;
+  }).join("");
+}
+
+function logEvents(events) {
+  if (!events.length) return;
+  if ($("log").firstElementChild?.classList.contains("small")) $("log").innerHTML = "";
+  for (const e of events) {
+    const li = document.createElement("li");
+    li.innerHTML = `<span>${esc(e.type)}</span> ${esc(JSON.stringify(e.data))}`;
+    $("log").prepend(li);
+  }
+}
+
+async function send(text) {
+  text = text.trim();
+  if (!text) return;
+  $("msg").value = "";
+  bubble("in", text);
+  state.history.push({role: "user", content: text});
+  if (state.handoff) {
+    bubble("sys", "A teammate has taken over this chat. The bot logs the message and stays quiet.");
+    return;
+  }
+  const typing = document.createElement("div");
+  typing.className = "typing"; typing.textContent = "typing…";
+  $("chat").appendChild(typing); $("status").textContent = "typing…";
+  try {
+    const r = await fetch("/api/demo/chat", {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({history: state.history, fields: state.fields, stage: state.stage})});
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const a = await r.json();
+    typing.remove();
+    bubble("out", a.reply);
+    state.history.push({role: "assistant", content: a.reply});
+    Object.assign(state, {fields: a.fields, stage: a.stage, score: a.score, handoff: a.handoff});
+    logEvents(a.events);
+    if (a.handoff) bubble("sys", "Handed to a human: needs_human = true, auto-replies paused for this lead.");
+    render();
+  } catch (e) {
+    typing.remove();
+    bubble("sys", "Could not reach the server: " + e.message);
+  } finally { $("status").textContent = "online"; }
+}
+
+$("f").onsubmit = (e) => { e.preventDefault(); send($("msg").value); };
+$("reset").onclick = reset;
+$("suggest").innerHTML = SUGGEST.map(s => `<button class="chip" type="button">${esc(s)}</button>`).join("");
+[...$("suggest").children].forEach((b, i) => b.onclick = () => send(SUGGEST[i]));
+
+fetch("/api/demo/config").then(r => r.json()).then(c => {
+  $("bizName").textContent = c.business_name;
+  $("initial").textContent = (c.business_name || "N")[0];
+  $("responder").textContent = c.responder === "model"
+    ? "Replies in this simulator come from the configured model."
+    : "Replies here come from a small rule-based responder that returns the same JSON contract as the model, so the public demo costs nothing to run. The live webhook uses the model.";
+}).catch(() => {});
+reset();
+</script>
+</body>
+</html>

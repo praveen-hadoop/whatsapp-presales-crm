@@ -1,4 +1,4 @@
-"""FastAPI webhook for the WhatsApp Cloud API.
+"""FastAPI webhook for the WhatsApp Cloud API, plus a browser simulator at /.
 
     uvicorn app.main:app --port 8000
 """
@@ -7,10 +7,12 @@ from __future__ import annotations
 import logging
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse
+from pydantic import BaseModel, Field
 
 from .agent import OpenAICompatibleLLM, PresalesAgent
-from .config import Settings, load_business
+from .config import ROOT, Settings, load_business
+from .demo import RuleBasedLLM, simulate_turn
 from .repo import InMemoryRepository, SupabaseRepository
 from .service import ConversationService
 from .whatsapp import WhatsAppClient, parse_webhook, verify_signature
@@ -39,9 +41,35 @@ def create_app(settings: Settings | None = None, service: ConversationService | 
             app.state.service = build_service(settings)
         return app.state.service
 
+    business = load_business(settings.business_config)
+    demo_llm = (OpenAICompatibleLLM(settings.llm_base_url, settings.llm_api_key, settings.llm_model)
+                if settings.demo_use_llm and settings.llm_api_key else RuleBasedLLM(business))
+    demo_agent = PresalesAgent(demo_llm, business)
+
+    @app.get("/", response_class=HTMLResponse)
+    def home():
+        return (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+
     @app.get("/health")
     def health():
         return {"status": "ok"}
+
+    @app.get("/api/demo/config")
+    def demo_config():
+        return {
+            "business_name": business.get("business_name"),
+            "services": business.get("services", []),
+            "responder": "model" if isinstance(demo_llm, OpenAICompatibleLLM) else "rules",
+            "webhook_ready": bool(settings.wa_verify_token and settings.wa_app_secret and settings.wa_access_token),
+            "storage": "supabase" if settings.supabase_url else "in-memory",
+        }
+
+    @app.post("/api/demo/chat")
+    def demo_chat(body: DemoTurn):
+        history = [{"role": t.role, "content": t.content[:1000]} for t in body.history[-settings.history_messages:]]
+        if not history or history[-1]["role"] != "user":
+            raise HTTPException(status_code=422, detail="The last turn must be from the customer.")
+        return simulate_turn(demo_agent, history, body.fields, body.stage)
 
     @app.get("/webhook", response_class=PlainTextResponse)
     def verify(request: Request):
@@ -60,11 +88,25 @@ def create_app(settings: Settings | None = None, service: ConversationService | 
         messages = parse_webhook(await request.json())
         svc = get_service()
         for m in messages:
-            # Reply after returning 200: Meta expects a fast acknowledgement.
-            background.add_task(_safe_handle, svc, m)
+            if settings.process_inline:
+                _safe_handle(svc, m)   # serverless: finish before the function is frozen
+            else:
+                # Long-running server: reply after returning 200, Meta expects a fast acknowledgement.
+                background.add_task(_safe_handle, svc, m)
         return {"received": len(messages)}
 
     return app
+
+
+class _Turn(BaseModel):
+    role: str = Field(pattern="^(user|assistant)$")
+    content: str = Field(min_length=1, max_length=2000)
+
+
+class DemoTurn(BaseModel):
+    history: list[_Turn] = Field(min_length=1, max_length=60)
+    fields: dict[str, str] = Field(default_factory=dict)
+    stage: str | None = None
 
 
 def _safe_handle(svc: ConversationService, msg) -> None:
