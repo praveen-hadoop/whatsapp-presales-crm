@@ -7,7 +7,7 @@ from __future__ import annotations
 import logging
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, PlainTextResponse
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 
 from .agent import OpenAICompatibleLLM, PresalesAgent
@@ -49,6 +49,10 @@ def create_app(settings: Settings | None = None, service: ConversationService | 
     @app.get("/", response_class=HTMLResponse)
     def home():
         return (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+
+    @app.get("/og.png", include_in_schema=False)
+    def og_image():
+        return FileResponse(ROOT / "web" / "og.png", media_type="image/png")
 
     @app.get("/health")
     def health():
