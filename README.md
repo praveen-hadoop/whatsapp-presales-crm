@@ -2,6 +2,8 @@
 
 An open-source starter for businesses that sell over WhatsApp: an AI assistant answers inbound leads in seconds, learns what they need one question at a time, scores them, and hands hot or tricky conversations to a human. Every message and every change to a lead is stored in **Supabase**, so sales has a real CRM instead of a phone full of chats.
 
+**Live simulator:** https://whatsapp-presales-crm.vercel.app (play the customer; no keys, nothing stored)
+
 > This is a generic template. The business in `config/business.json` ("Northstar Digital") is fictional; swap in your own services, prices and booking link.
 
 ## How it works

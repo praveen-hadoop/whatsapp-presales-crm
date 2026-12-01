@@ -114,7 +114,7 @@ class RuleBasedLLM:
             elif intent == "pricing":
                 parts.append("Our starting prices: " + "; ".join(f"{k} from {v}" for k, v in services.items()) + ".")
             elif svc:
-                parts.append(f"Great, {svc if svc == 'SEO' else svc.lower()} is something we do every day.")
+                parts.append(f"Great, {svc} is something we do every day.")
             ready = intent in ("book_call", "ready_to_buy") or {"service_interest", "budget", "timeline"} <= known
             if ready:
                 parts.append(f"You can pick a time for a quick intro call here: {b.get('booking_link', '')}")
